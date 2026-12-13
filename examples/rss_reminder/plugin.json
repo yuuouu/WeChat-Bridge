@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "entry": "plugin.py",
+  "config": {
+    "db_path": "data/rss_reminder.db",
+    "fetch_interval_minutes": 30,
+    "fetch_timeout_seconds": 20,
+    "initial_fetch_silent": true,
+    "max_articles_per_feed": 30,
+    "max_fail_count": 3,
+    "max_push_per_cycle": 10,
+    "rsshub_base": "",
+    "gemini_model": "gemini-2.5-flash"
+  }
+}

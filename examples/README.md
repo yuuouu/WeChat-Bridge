@@ -11,6 +11,7 @@
 | `forwarder.py` | 入站消息转发插件，通过 `FORWARD_URLS` 指定一个或多个目标 URL |
 | `bridge_code_agent.py` | 通过微信远程驱动 Gemini / Claude Code / Codex 等 AI CLI |
 | `bridge_book_download.py` | 搜索书目、下载 Project Gutenberg 公版书，并把自有电子书提交到 CWA |
+| `rss_reminder/` | RSS 订阅收集与定时提醒扩展（支持 `/rss` 指令、RSSHub 中转、静默基线、3 次失败自动暂停与可选 Gemini 摘要） |
 
 ## 使用方式
 
@@ -91,6 +92,42 @@ FILE_MEDIA_MAX_BYTES=20971520
 ```
 
 `BOOK_INGEST_DIR` 存在时，成功发送的公版文件与用户导入的自有文件会原子复制到该目录，可交给 Calibre-Web Automated 等书库服务继续整理。书目详情页只用于发现、购买或借阅，不会被当作电子书下载地址。
+
+## RSS 订阅提醒扩展（`rss_reminder/`）
+
+`examples/rss_reminder/` 是带 `plugin.json` Manifest 的目录插件，仅使用 Python 标准库、`requests` 与内置 SQLite，按微信用户 ID 自动隔离订阅源与抓取记录。
+
+```text
+/rss help
+/rss add https://example.com/feed.xml 技术博客
+/rss add https://zhuanlan.zhihu.com/python-dev 知乎专栏
+/rss list
+/rss pull
+/rss recent 5
+/rss toggle 1
+/rss del 1
+```
+
+默认特性：
+- 首次添加新源时静默建立历史基线（不刷屏推送历史旧文），仅推送后续新发表内容；
+- 连续 3 次抓取失败自动暂停该源，避免无效请求反复报错；
+- 网页返回 HTML 时自动探测 `<link rel="alternate">` 内嵌 RSS 地址；如确认链接本身为标准 RSS 但被正则拦截，可在 `/rss add` 末尾追加 `--force`。
+
+可选配置（支持环境变量或 `examples/rss_reminder/plugin.json`）：
+
+```bash
+RSS_REMINDER_DB_PATH=data/rss_reminder.db
+RSS_FETCH_INTERVAL_MINUTES=30
+RSS_FETCH_TIMEOUT_SECONDS=20
+RSS_INITIAL_FETCH_SILENT=true
+RSS_MAX_FAIL_COUNT=3
+# 可选：配置后支持知乎专栏、B站用户空间、掘金作者主页、知网期刊/作者主页自动中转
+RSSHUB_BASE=
+# 可选：配置后自动生成中文摘要、分类与标签；留空则自动跳过，不影响正常推送
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash
+GEMINI_BASE_URL=
+```
 
 ## 插件安全
 
